@@ -29,7 +29,9 @@ def ecb_encryption (data: bytes) -> bytes:
 
 def ecb_decryption(data: bytes):
     dec = Cipher(algorithms.AES(HARDCODE_KEY), modes.ECB()).decryptor()
-    return dec.update(data) + dec.finalize()
+    padded = dec.update(data) + dec.finalize()
+    unpadder = padding.PKCS7(128).unpadder()
+    return unpadder.update(padded) + unpadder.finalize()
 
 
 def gcm_encryption(data: bytes, key: bytes) -> bytes:
@@ -40,9 +42,9 @@ def gcm_encryption(data: bytes, key: bytes) -> bytes:
     return nonce + ciphertext
 
 
-def gcm_decryption(encrypted: bytes, key: bytes):
-    nonce = encrypted[:NONCE_SIZE]
-    ciphertext = encrypted[NONCE_SIZE:]
+def gcm_decryption(data: bytes, key: bytes):
+    nonce = data[:NONCE_SIZE]
+    ciphertext = data[NONCE_SIZE:]
     gcm = AESGCM(key)
     return gcm.decrypt(nonce, ciphertext, None)
 
@@ -74,23 +76,37 @@ def old_backup(input_path: str, output_path: str):
 def decrypt_old_backup(input_path: str, output_path: str):
     with open(input_path, "rb") as f:
         encrypted = f.read()
-    plaintext = ecb_decryption(encrypted) # Still leaves padding
+    plaintext = ecb_decryption(encrypted)
     with open(output_path, "wb") as f:
         f.write(plaintext)
 
 
 def main():
-    if len(sys.argv) != 4:
-        print("Usage: python backup.py <old | new> <input_file> <output_file>")
+    if len(sys.argv) != 5:
+        print("Usage: python backup.py <old | new> <enc | dec> <input_file> <output_file>")
         return
     
-    mode, input_file, output_file = sys.argv[1], sys.argv[2], sys.argv[3]
+    mode, ed, input_file, output_file = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
     mode = mode.lower()
+    ed = ed.lower()
+
     if mode == "old":
+        if ed == "dec":
+            decrypt_old_backup(input_file, output_file)
+            print(f"{input_file} has been decrypted to {output_file}")
+            return
+        
         old_backup(input_file, output_file)
-    if mode == "new":
+    elif mode == "new":
         key = get_gcmkey()
+        if ed == "dec":
+            decrypt_new_backup(key, input_file, output_file)
+            print(f"{input_file} has been decrypted to {output_file}")
+            return
+        
         new_backup(key, input_file, output_file)
+    else: return
+
     print(f"{input_file} has been backed up to {output_file}")
 
 

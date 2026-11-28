@@ -1,11 +1,15 @@
 import sys
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 from backup import NONCE_SIZE, ecb_encryption, gcm_encryption, get_gcmkey
 
 def run_live_demo(image_path: str) -> None:
     key = get_gcmkey()
 
     orig_img = Image.open(image_path).convert("RGB")
+    if image_path.lower().endswith((".jpg", ".jpeg")):
+        # Handle lossy compression.
+        orig_img = ImageOps.posterize(orig_img, 2)
+
     raw_pixels = orig_img.tobytes()
     width, height = orig_img.size
 
