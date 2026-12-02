@@ -49,14 +49,14 @@ This project includes two programs: `backup.py` and `demo.py`.
 Encrypt or decrypt any file using the vulnerable AES-ECB (`old`) or the fixed AES-GCM version (`new`).
 
 ```bash
-python backup.py <old | new> <enc | dec> <input_file> <output_file>
+python backup.py [-h] (--old | --new) (--enc | --dec) input_file [output_file]
 ```
 
 ```bash
 # Examples.
-python backup.py new enc secret.pdf secret.enc
-python backup.py new dec secret.enc secret_restored.pdf
-python backup.py old enc secret.pdf secret_ecb.enc
+python backup.py --new --enc secret.pdf secret.enc
+python backup.py --new --dec secret.enc secret_restored.pdf
+python backup.py --old --enc secret.pdf secret_ecb.enc
 ```
 
 **demo.py**
@@ -64,7 +64,7 @@ python backup.py old enc secret.pdf secret_ecb.enc
 Encrypts an image's raw pixels with both modes, displays the side by side comparison, and saves it to `comparison_result.png`. Used to show pattern leaks.
 
 ```bash
-python demo.py <path_to_image>
+python demo.py [-h] [--raw] image_path
 ```
 
 ```bash

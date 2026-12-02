@@ -1,16 +1,17 @@
-import sys
+import argparse
 from PIL import Image, ImageDraw, ImageOps
 from backup import NONCE_SIZE, ecb_encryption, gcm_encryption, get_gcmkey
 
-def run_live_demo(image_path: str) -> None:
+def run_live_demo(image_path: str, raw: bool) -> None:
     key = get_gcmkey()
 
     orig_img = Image.open(image_path).convert("RGB")
-    if image_path.lower().endswith((".jpg", ".jpeg")):
-        # Handle lossy compression.
-        orig_img = ImageOps.posterize(orig_img, 2)
-
-    raw_pixels = orig_img.tobytes()
+    # Posterize all images to handle lossy, noise, etc.
+    if not raw: 
+        pos_img = ImageOps.posterize(orig_img, 3)
+        raw_pixels = pos_img.tobytes()
+    else:
+        raw_pixels = orig_img.tobytes()
     width, height = orig_img.size
 
     ecb_cipher = ecb_encryption(raw_pixels)
@@ -42,10 +43,12 @@ def run_live_demo(image_path: str) -> None:
 
 
 def main():
-    if len(sys.argv) != 2:
-        print("Usage: python demo.py <path_to_image>")
-        return
-    run_live_demo(sys.argv[1])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("image_path")
+    parser.add_argument("--raw", action="store_true", help="Dont posterize image.")
+    args = parser.parse_args()
+
+    run_live_demo(args.image_path, args.raw)
 
 
 if __name__ == "__main__":

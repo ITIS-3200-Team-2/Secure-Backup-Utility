@@ -1,5 +1,5 @@
 import os
-import sys
+import argparse
 from dotenv import load_dotenv
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives import padding
@@ -82,31 +82,38 @@ def decrypt_old_backup(input_path: str, output_path: str):
 
 
 def main():
-    if len(sys.argv) != 5:
-        print("Usage: python backup.py <old | new> <enc | dec> <input_file> <output_file>")
-        return
-    
-    mode, ed, input_file, output_file = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
-    mode = mode.lower()
-    ed = ed.lower()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("input_file")
+    parser.add_argument("output_file", nargs="?")
 
-    if mode == "old":
-        if ed == "dec":
+    mode_group = parser.add_mutually_exclusive_group(required=True)
+    mode_group.add_argument("--old", action="store_true", help="Use AES-ECB.")
+    mode_group.add_argument("--new", action="store_true", help="Use AES-GCM.")
+
+    ed_group = parser.add_mutually_exclusive_group(required=True)
+    ed_group.add_argument("--enc", action="store_true", help="Encryption.")
+    ed_group.add_argument("--dec", action="store_true", help="Decryption.")
+
+    args = parser.parse_args()
+    input_file = args.input_file
+    output_file = args.output_file
+    if not output_file: output_file = "out_" + input_file
+
+    if args.old:
+        if args.dec:
             decrypt_old_backup(input_file, output_file)
             print(f"{input_file} has been decrypted to {output_file}")
             return
         
         old_backup(input_file, output_file)
-    elif mode == "new":
+    else:
         key = get_gcmkey()
-        if ed == "dec":
+        if args.dec:
             decrypt_new_backup(key, input_file, output_file)
             print(f"{input_file} has been decrypted to {output_file}")
             return
         
         new_backup(key, input_file, output_file)
-    else: return
-
     print(f"{input_file} has been backed up to {output_file}")
 
 
